@@ -152,6 +152,9 @@ body:has(main.chatWide){overflow:hidden}#app:has(main.chatWide) aside,.main:has(
 .entrybar .installPortal{display:flex;gap:6px;align-items:center;background:#1551c7;color:white;border-radius:10px;padding:9px 13px;margin-left:auto;margin-right:10px;font-size:13px;font-weight:700;white-space:nowrap}.installPortal:hover{background:#103d99}#installGuide{max-width:410px}#installGuide h2{margin:0;font-size:19px}#installGuide p{font-size:14px;margin:8px 0 16px;color:#465e7e}#installGuide .primary{width:100%;justify-content:center}#installGuide summary{cursor:pointer;color:#1551c7;margin-bottom:14px}#installGuide img{width:54px;border:1px solid #e2e9f2;border-radius:14px;margin-right:10px}
 @media(max-width:430px){.entrybar .installPortal{font-size:12px;padding:8px;margin-right:4px}.entrybar.row{gap:4px}.entrybar .logo{width:68px}}
 @media(display-mode:standalone){.entrybar .installPortal{display:none}}
+.pvCheck{background:none;color:#2452a2;font-size:13px;padding:7px 12px;text-decoration:underline;text-underline-offset:3px}
+#pvAlert{position:fixed;z-index:90;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 20px);padding:10px 12px;border-radius:14px;background:#10294d;color:white;box-shadow:0 8px 28px #04193635;font-size:14px;font-weight:600}
+#pvAlert button{padding:8px 10px;font-size:13px;border-radius:9px;white-space:nowrap;background:#ffffff1c;color:white}#pvAlert button:first-of-type{background:white;color:#1649a5}#pvAlert button:disabled{opacity:.6}
 </style><body><div id="app"></div><dialog id="modal"></dialog><dialog id="installGuide" aria-labelledby="installTitle"></dialog>
 <script>
 const $=s=>document.querySelector(s);
@@ -510,7 +513,7 @@ function login(){
  $('#app').innerHTML='<section class="entry"><div class="entrybar row between">'+brand+installButton()+language()+'</div><div class="entrance"><div class="brandstripe"></div><small>100PLUS &nbsp; / &nbsp; '+'Smart Operations Hub'+'</small><h1>'+tr('选择你的工作台','Choose your workspace')+'</h1><div class="accounts">'+users.map((user,i)=>{if(i===1||guestRoom&&i===2)return "";
  const manager=i===2;
  return '<button class="account" data-login="'+i+'"><div class="row between"><span class="avatar">'+user.name[0]+'</span><span class="tag">'+(manager?tr('管理员','Admin'):tr('员工','Employee'))+'</span></div><h2>'+user.name+'</h2><small>'+user.id+' · '+(manager?tr('全部公司','All companies'):companies[i])+'</small><div class="where row between">'+(manager?tr('今日经营简报','Daily business summary'):tr('打卡与工作助手','Clock & live chat'))+icon('next')+'</div></button>'
- }).join('')+'</div><p class="small">'+tr('免密码演示 · 虚构数据 · 本地智能问答','Demo access · Fictional data · Local smart assistant')+'</p></div></section>';
+ }).join('')+'</div><p class="small">'+tr('免密码演示 · 虚构数据 · 本地智能问答','Demo access · Fictional data · Local smart assistant')+'</p><button class="pvCheck" type="button">'+tr('检查更新','Check for updates')+'</button></div></section>';
  logo()
 }
 const sectionOf={attendance:'reports',impact:'status',incidents:'status',jobs:'status',handover:'status',domains:'status',status:'status',history:'chat',daily:'reports',chart:'reports',expenses:'reports',sales:'reports',people:'reports',admin:'book'};
@@ -2084,4 +2087,79 @@ watchOps();
 
 syncDomains();
 login();
+function portalUpdater(){
+ const running=document.currentScript.textContent,style=document.querySelector('style').textContent;
+ const key='plus-demo-1:resumeUpdate',url=new URL(location.href);
+ let inflight=null,mutedUntil=0,hideTimer;
+ function restore(){
+  const stamp=url.searchParams.get('_portalUpdate');
+  if(!stamp)return;
+  url.searchParams.delete('_portalUpdate');
+  try{
+   history.replaceState(history.state,'',url.href);
+   const prev=JSON.parse(sessionStorage.getItem(key));sessionStorage.removeItem(key);
+   if(!prev||prev.stamp!==stamp||prev.hash!==url.hash||Date.now()-Number(stamp)>120000)return;
+   if(![0,2].includes(prev.uid)||(guestRoom&&prev.uid===2))return;
+   enter(prev.uid);
+   if(prev.page==='chat'){
+    const t=historyList[prev.index];
+    if(t&&t[0]?.q===prev.first)thread=t;
+    topic=prev.topic||0;render('chat');
+    if(prev.wide)zoomChat(true);
+   }
+   if($('#query'))$('#query').value=prev.draft||'';
+  }catch{}
+ }
+ function promptUpdate(message,ready=false){
+  clearTimeout(hideTimer);$('#pvAlert')?.remove();
+  const el=document.createElement('div');el.id='pvAlert';el.setAttribute('role','status');
+  const label=document.createElement('span');label.textContent=message;el.append(label);
+  function button(text,fn){const b=document.createElement('button');b.type='button';b.textContent=text;b.onclick=fn;el.append(b);return b}
+  if(ready){
+   const go=button(tr('立即更新','Update now'),async()=>{
+    go.disabled=true;later.disabled=true;
+    try{
+     const latest=await download();
+     if(!latest){el.remove();return}
+     const stamp=String(Date.now()),dest=new URL(location.href);
+     dest.searchParams.set('_portalUpdate',stamp);
+     if(page!=='login')sessionStorage.setItem(key,JSON.stringify({stamp,hash:dest.hash,uid,page,index:historyList.indexOf(thread),first:thread?.[0]?.q,topic,wide:!!$('main.chatWide'),draft:$('#query')?.value||''}));
+     location.replace(dest.href);
+    }catch{label.textContent=tr('暂时无法更新，请重试','Update unavailable. Retry');go.disabled=false;later.disabled=false}
+   });
+   const later=button(tr('稍后','Later'),()=>{mutedUntil=Date.now()+300000;el.remove()});
+  }else hideTimer=setTimeout(()=>el.remove(),3200);
+  document.body.append(el)
+ }
+ async function download(){
+  if(inflight)return inflight;
+  inflight=(async()=>{
+   const target=new URL('./index.html',location.href);target.searchParams.set('_check',Date.now());
+   const res=await fetch(target,{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+   if(!res.ok)throw Error();
+   const html=await res.text();
+   if(!html.trimEnd().endsWith('</html>'))throw Error();
+   const doc=new DOMParser().parseFromString(html,'text/html');
+   const js=doc.querySelector('script')?.textContent,css=doc.querySelector('style')?.textContent;
+   if(!doc.getElementById('app')||!js||!css||!doc.querySelector('link[rel="manifest"]'))throw Error();
+   return js!==running||css!==style
+  })();
+  try{return await inflight}finally{inflight=null}
+ }
+ async function check(manual=false){
+  if(!manual&&(document.hidden||Date.now()<mutedUntil||$('#pvAlert')))return;
+  if(manual)promptUpdate(tr('正在检查更新…','Checking for updates…'));
+  try{
+   if(await download())promptUpdate(tr('发现新版本','Update available'),true);
+   else if(manual)promptUpdate(tr('已是最新版本','You’re up to date'));
+  }catch{if(manual)promptUpdate(tr('检查失败，请联网后重试','Check your connection and retry'))}
+ }
+ document.addEventListener('click',e=>{if(e.target.closest('.pvCheck'))check(true)});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+ window.addEventListener('pageshow',e=>{if(e.persisted)check()});
+ window.addEventListener('online',()=>check());
+ setInterval(()=>check(),300000);
+ restore();check();
+}
+portalUpdater();
 </script></body></html>
