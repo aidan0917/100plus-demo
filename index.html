@@ -195,7 +195,7 @@ function logo(){
 }
 const brand='<canvas id="brand" class="logo" width="600" height="380" aria-label="100PLUS"></canvas>';
 const users=[
- {name:'William',id:'S001',role:'客服部 · 客户经理',sales:[128400,120000,100000],counts:[1080,1125,1000],goal:150000},
+ {name:'Thomas',id:'S001',role:'客服部 · 客户经理',sales:[128400,120000,100000],counts:[1080,1125,1000],goal:150000},
  {name:'Jason',id:'S002',role:'客服部 · 客服专员',sales:[86500,77200,72000],counts:[865,810,800],goal:120000},
  {name:'Michelle',id:'M001',role:'管理层 · 系统管理员',sales:[214900,197200,172000],counts:[1945,1935,1800],goal:270000}
 ];
@@ -754,7 +754,7 @@ function personalAnswer(q){
  const u=users[uid],s=u.sales,n=u.counts,scope=uid===2?'团队':u.name;
  const text=q.toLowerCase().replace(/\s/g,'');
  if(uid!==2&&/团队|全公司|所有人|michelle|其他人|team|everyone/.test(text)||uid!==2&&text.includes(users[1-uid].name.toLowerCase()))return {body:'当前演示账号只显示个人业绩。'};
- if(uid===2&&/william|jason/.test(text))return {body:users.slice(0,2).map(p=>p.name+' 本月 '+rm(p.sales[0])+'，共 '+num(p.counts[0])+' 笔。').join('\n'),report:true};
+ if(uid===2&&/thomas|jason/.test(text))return {body:users.slice(0,2).map(p=>p.name+' 本月 '+rm(p.sales[0])+'，共 '+num(p.counts[0])+' 笔。').join('\n'),report:true};
  const doc=docs.find(d=>[d.title,translate(d.title),...d.keys.split(/[,，]/)].some(k=>k.trim()&&text.includes(k.toLowerCase().replace(/\s/g,''))));
  if(doc)return {body:doc.body,doc};
  if(/为什么|why|平均|客单|average|原因/.test(text)){
@@ -924,7 +924,7 @@ document.addEventListener('click',e=>{
 window.addEventListener('resize',draw);
 const companies=['100PLUS','7ELEVEN'];
 const items=['Kiosk','SMS','Server','Marketing','Tele','Megah5','Payroll','Software'];
-const staff=['William','Joey','Michelle','Grace','Daniel','Siti','Chloe','Marcus','Farah','Ben','Jason','Wei Ling','Adam','Cindy','Hafiz','Amelia','Ryan','Nadia','Alex','Joy'];
+const staff=['Thomas','Joey','Michelle','Grace','Daniel','Siti','Chloe','Marcus','Farah','Ben','Jason','Wei Ling','Adam','Cindy','Hafiz','Amelia','Ryan','Nadia','Alex','Joy'];
 const roles=['销售部','运营部','财务部','客服部','技术部'];
 const dayMs=86400000;
 function localDay(){return new Date(Date.now()+8*3600000).toISOString().slice(0,10)}
@@ -1141,7 +1141,7 @@ function legacyAnswer(q){
  if(uid!==2&&(all||named.some(i=>i!==uid)))return {body:'该账号仅能查看 '+companies[uid]+' 的演示数据。请切换 Michelle 查看跨公司汇总。'};
  if(/员工密码|staffpassword/.test(t))return personalAnswer(q);
  const deskResult=deskIntent(t);if(deskResult)return deskResult;
- if(/我的|个人|my sales|william|jason/i.test(q)&&/sales|销售|业绩|交易|target|目标/i.test(q)&&!named.length&&!all)return personalAnswer(q);
+ if(/我的|个人|my sales|thomas|jason/i.test(q)&&/sales|销售|业绩|交易|target|目标/i.test(q)&&!named.length&&!all)return personalAnswer(q);
  if(/公司[A-Z]|\bABC\b/i.test(q)&&!named.length)return {body:'未找到该公司，请从顶部选择演示公司。'};
  const list=named.length?named:all?allowed():/这个公司|这家公司|这间公司/.test(t)?scope:reference.length?reference:scope;
  const analysisReply=opsAnswer(t,list);if(analysisReply)return analysisReply;
